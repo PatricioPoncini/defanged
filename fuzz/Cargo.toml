@@ -1,0 +1,22 @@
+[package]
+name = "defanged-fuzz"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+defanged-ipc = { path = "../crates/defanged-ipc" }
+libfuzzer-sys = "0.4"
+
+[[bin]]
+name = "ipc_decode"
+path = "fuzz_targets/ipc_decode.rs"
+test = false
+doc = false
+bench = false
+
+# Keep fuzzing dependencies out of the main workspace.
+[workspace]

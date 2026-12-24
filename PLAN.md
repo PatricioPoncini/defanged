@@ -98,7 +98,7 @@ Reading the inherited descriptor and allocating 256 MiB still work in both sandb
 **Done when**
 
 - Invalid, truncated and oversized messages are rejected before memory is allocated for them.
-- Property tests pass and the decoder survives an agreed fuzzing run without crashes.
+- Property tests pass and the decoder survives a 10-minute fuzzing run without crashes.
 - CI is green.
 
 ### Phase 2: Sandbox

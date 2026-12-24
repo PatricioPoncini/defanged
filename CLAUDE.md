@@ -87,6 +87,12 @@ cargo test --workspace --locked
 cargo deny check
 ```
 
+When a change touches `defanged-ipc`, also fuzz the decoder (needs `cargo-fuzz` and a nightly toolchain, used only for this):
+
+```bash
+cargo +nightly fuzz run ipc_decode -- -max_total_time=60
+```
+
 For Linux, prefix the command from the project root. The VM mounts only this project, read-only, and builds in its own disk:
 
 ```bash

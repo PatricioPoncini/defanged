@@ -1,0 +1,38 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+exclude = ["fuzz"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.100"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/PatricioPoncini/defanged"
+publish = false
+
+[workspace.dependencies]
+defanged-ipc = { path = "crates/defanged-ipc" }
+defanged-sandbox = { path = "crates/defanged-sandbox" }
+proptest = { version = "1.12", default-features = false, features = ["std"] }
+thiserror = "2.0"
+
+[workspace.lints.rust]
+missing_docs = "warn"
+unsafe_code = "deny"
+unsafe_op_in_unsafe_fn = "deny"
+
+[workspace.lints.clippy]
+arithmetic_side_effects = "warn"
+as_conversions = "warn"
+dbg_macro = "warn"
+expect_used = "warn"
+indexing_slicing = "warn"
+missing_errors_doc = "warn"
+panic = "warn"
+todo = "warn"
+undocumented_unsafe_blocks = "warn"
+unwrap_used = "warn"
+
+[profile.release]
+overflow-checks = true

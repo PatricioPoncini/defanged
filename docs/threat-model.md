@@ -1,6 +1,6 @@
 # Threat model
 
-Status: design target. Phase 0 prototypes confirmed the approach (see `PLAN.md`), but no guarantee below is implemented yet. Update this document whenever the sandbox, IPC or worker changes.
+Status: design target. Phase 0 prototypes confirmed the approach (see `PLAN.md`), but no guarantee below is implemented yet. Until the sandbox exists, the worker refuses to read any file. Update this document whenever the sandbox, IPC or worker changes.
 
 ## What we protect
 
@@ -17,7 +17,7 @@ They do not control the operating system, the Defanged binaries or the UI proces
 ## Trust boundaries
 
 1. **File to worker.** All file content is hostile. Only the worker interprets it, after the sandbox is active.
-2. **Worker to UI.** All worker messages are hostile. The UI validates type, size and range before allocating memory.
+2. **Worker to UI.** All worker messages are hostile. The UI validates type, size and range before allocating memory. `defanged-ipc` implements this: a rendered page is limited to 128 MiB of pixels, and errors carry fixed codes instead of text from the worker.
 3. **Worker to operating system.** The sandbox limits what a compromised worker can do.
 
 ## Intended guarantees

@@ -1,0 +1,16 @@
+[package]
+name = "defanged-worker"
+description = "Sandboxed process that interprets files for Defanged"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+defanged-ipc.workspace = true
+defanged-sandbox.workspace = true
