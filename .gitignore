@@ -1,0 +1,14 @@
+# Rust
+target/
+
+# Fuzzing
+fuzz/artifacts/
+fuzz/corpus/
+fuzz/coverage/
+
+# Editors and OS
+.idea/
+.DS_Store
+
+# Local Claude Code settings
+.claude/settings.local.json

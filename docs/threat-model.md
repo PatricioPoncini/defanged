@@ -1,0 +1,50 @@
+# Threat model
+
+Status: design target. No guarantee below is implemented yet. Update this document whenever the sandbox, IPC or worker changes.
+
+## What we protect
+
+- The user's files, credentials and browser data.
+- The user's network identity: opening a file must not reveal it was opened.
+- The integrity of the user's system and session.
+
+## Attacker
+
+The attacker fully controls the opened file and knows how Defanged works. We assume they can exploit a parser bug and **run arbitrary code inside the worker**.
+
+They do not control the operating system, the Defanged binaries or the UI process before the file is opened.
+
+## Trust boundaries
+
+1. **File to worker.** All file content is hostile. Only the worker interprets it, after the sandbox is active.
+2. **Worker to UI.** All worker messages are hostile. The UI validates type, size and range before allocating memory.
+3. **Worker to operating system.** The sandbox limits what a compromised worker can do.
+
+## Intended guarantees
+
+| A compromised worker cannot | Linux | macOS |
+|---|---|---|
+| Open files by path | Landlock + seccomp | Seatbelt |
+| Use the network | seccomp, with Landlock where supported | Seatbelt |
+| Start other programs | seccomp + Landlock | Seatbelt |
+| Exhaust memory or run forever | Resource limits + UI supervision | UI supervision; OS limits are weaker |
+
+If the sandbox cannot be fully activated, the file is not opened.
+
+### Differences between systems
+
+- macOS has no direct seccomp equivalent, so a compromised worker may reach more of the kernel there.
+- Seatbelt is deprecated, and its profile language is not publicly documented by Apple. Behavior may change between macOS versions.
+
+## Out of scope
+
+- Vulnerabilities in the kernel or the OS sandbox itself.
+- Vulnerabilities in the GPU driver or compositor when displaying validated pixels.
+- Systems that are already compromised.
+- Hardware side channels.
+- Deceptive content, such as a phishing message or QR code shown in the document.
+- Opening the original file in another application.
+
+## Residual risk
+
+Defanged reduces the impact of a malicious file. It does not detect malware and cannot make a file safe.
