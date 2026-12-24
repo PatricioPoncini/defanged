@@ -14,3 +14,7 @@ workspace = true
 [dependencies]
 defanged-ipc.workspace = true
 defanged-sandbox.workspace = true
+
+[target.'cfg(target_os = "linux")'.dev-dependencies]
+libc.workspace = true
+seccompiler.workspace = true

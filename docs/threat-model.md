@@ -1,6 +1,6 @@
 # Threat model
 
-Status: design target. Phase 0 prototypes confirmed the approach (see `PLAN.md`), but no guarantee below is implemented yet. Until the sandbox exists, the worker refuses to read any file. Update this document whenever the sandbox, IPC or worker changes.
+Status: the sandbox and the worker protocol are implemented and tested. The worker does not open documents yet, and memory and time limits are not implemented. Update this document whenever the sandbox, IPC or worker changes.
 
 ## What we protect
 
@@ -20,14 +20,19 @@ They do not control the operating system, the Defanged binaries or the UI proces
 2. **Worker to UI.** All worker messages are hostile. The UI validates type, size and range before allocating memory. `defanged-ipc` implements this: a rendered page is limited to 128 MiB of pixels, and errors carry fixed codes instead of text from the worker.
 3. **Worker to operating system.** The sandbox limits what a compromised worker can do.
 
-## Intended guarantees
+## Guarantees
 
 | A compromised worker cannot | Linux | macOS |
 |---|---|---|
 | Open files by path | Landlock + seccomp | Seatbelt |
 | Use the network | seccomp, with Landlock where supported | Seatbelt |
-| Start other programs | seccomp + Landlock | Seatbelt |
-| Exhaust memory or run forever | Resource limits + UI supervision | UI supervision; OS limits are weaker |
+| Start other programs or signal them | seccomp + Landlock | Seatbelt |
+| Contact system services, such as the clipboard | seccomp | Seatbelt |
+| Use files the UI left open | Descriptors closed at startup | Descriptors closed at startup |
+| Create executable memory | seccomp | **No guarantee** |
+| Exhaust memory or run forever (planned) | Resource limits + UI supervision | UI supervision; OS limits are weaker |
+
+The first forbidden system call kills the worker on Linux. On macOS the operation fails and the worker keeps running.
 
 If the sandbox cannot be fully activated, the file is not opened.
 

@@ -36,8 +36,9 @@ Suggest one commit per phase, once the phase is done and verified. Do not split 
 | `defanged-worker` | Interprets files and renders them to pixels | Hostile once it reads input |
 | `defanged-ipc` | Bounded message protocol between the two | Trusted code, hostile input |
 | `defanged-sandbox` | Landlock + seccomp on Linux, Seatbelt on macOS | Trusted |
+| `sandbox-probe` | Attempts forbidden operations for the isolation tests. Never shipped | Test only |
 
-All OS-specific sandbox code lives in `defanged-sandbox`, behind one shared API.
+All OS-specific sandbox code lives in `defanged-sandbox`, behind one shared API: `prepare()` first in `main`, then `activate()`.
 
 ## Security rules (non-negotiable)
 
@@ -61,7 +62,7 @@ All OS-specific sandbox code lives in `defanged-sandbox`, behind one shared API.
 - Libraries return typed errors (`thiserror`). Outside tests, avoid `unwrap`, `expect`, `panic!` and unchecked indexing.
 - On untrusted values, use `checked_*` arithmetic and `try_from`. Never use numeric `as` casts there.
 - Use newtypes and enums to make invalid states unrepresentable.
-- Every crate except `defanged-sandbox` declares `#![forbid(unsafe_code)]`.
+- Every crate except `defanged-sandbox` and `sandbox-probe` declares `#![forbid(unsafe_code)]`.
 - Public APIs are documented, including `# Errors` and `# Safety` where they apply.
 - Silence a lint only at the narrowest scope, using `#[expect(..., reason = "...")]`.
 
@@ -73,6 +74,7 @@ Ask before adding one. Cover why it is needed, maintenance status, license, `uns
 
 - Unit tests for logic, property tests for the IPC round trip, and fuzzing for the IPC decoder.
 - Isolation tests run on each OS and prove that forbidden operations fail. Include a control showing that the same operation works without the sandbox.
+- After changing the sandbox or its tests, break the sandbox on purpose in a copy (allow a syscall, add a Seatbelt rule, skip a step) and confirm that a test fails.
 - Landlock and seccomp do not exist on macOS. Run Linux tests in a Lima VM, not in Docker, whose own seccomp profile can hide failures.
 - If a test did not run on a platform, say so. Never report it as passing.
 

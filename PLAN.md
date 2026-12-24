@@ -111,6 +111,14 @@ Reading the inherited descriptor and allocating 256 MiB still work in both sandb
 - After activation, all of these fail: opening files by path for reading or writing, TCP, UDP, connecting to Unix sockets, and starting processes.
 - If any part of the sandbox cannot be activated, the worker exits without reading the file.
 
+#### Results (2026-12-24)
+
+- Linux allows seven system calls, plus `mmap` and `mprotect` without `PROT_EXEC`. Any other call kills the worker. The list is in `defanged-sandbox/src/linux.rs`.
+- macOS uses `(deny default)` with no exceptions.
+- Inherited descriptors above standard error are closed, and core dumps are disabled.
+- hayro gives the same results as in phase 0 under the final Linux sandbox: 1913 of 1939 corpus files open and none is killed.
+- The worker cannot close descriptors or start threads on Linux. Later phases must work within that or justify a new system call.
+
 ### Phase 3: Images
 
 - PNG, JPEG, GIF and WebP rendering in the worker.

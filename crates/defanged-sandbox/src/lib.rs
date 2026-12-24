@@ -1,24 +1,80 @@
 //! Platform sandboxes for the worker process.
 //!
-//! No backend is implemented yet, so [`activate`] always fails. Callers must
-//! refuse to read any file when it does.
+//! After activation the process can compute, allocate memory, and use standard
+//! input, output and error. It cannot open files by path, use the network,
+//! start processes or signal others. Restrictions are permanent.
+//!
+//! - **Linux:** Landlock restricts files and TCP. seccomp allows a short list of
+//!   system calls and kills the process on any other.
+//! - **macOS:** a Seatbelt profile denies everything by default. Forbidden
+//!   operations fail with an error instead of killing the process.
 
-/// Reasons the sandbox could not be activated.
+mod process;
+
+#[cfg(target_os = "linux")]
+#[path = "linux.rs"]
+mod platform;
+#[cfg(target_os = "macos")]
+#[path = "macos.rs"]
+mod platform;
+#[cfg(not(any(target_os = "linux", target_os = "macos")))]
+compile_error!("Defanged has no sandbox for this platform");
+
+/// Why the sandbox could not be activated.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
 #[non_exhaustive]
 pub enum SandboxError {
-    /// This build has no sandbox backend for the current platform.
-    #[error("no sandbox backend is available")]
-    Unavailable,
+    /// Inherited file descriptors could not be closed.
+    #[error("could not close inherited file descriptors")]
+    Descriptors,
+    /// Core dumps, which could write document content to disk, stayed enabled.
+    #[error("could not disable core dumps")]
+    CoreDumps,
+    /// Another thread exists, and it could escape the sandbox.
+    #[error("the process must have a single thread")]
+    MultipleThreads,
+    /// Landlock is missing, too old or could not be fully enforced.
+    #[error("Landlock could not be fully enforced")]
+    Landlock,
+    /// The system call filter could not be installed.
+    #[error("the seccomp filter could not be installed")]
+    Seccomp,
+    /// The Seatbelt profile could not be applied or is not being enforced.
+    #[error("the Seatbelt profile could not be enforced")]
+    Seatbelt,
 }
 
-/// Permanently restricts the current process.
+/// A process that is ready to enter the sandbox but is not restricted yet.
+#[derive(Debug)]
+#[must_use = "the process is not sandboxed until `activate` succeeds"]
+pub struct Prepared(());
+
+/// Closes every file descriptor except standard input, output and error, so the
+/// sandbox cannot be bypassed through a file the parent left open.
+///
+/// Call this first in `main`. Any other descriptor already in use is closed too,
+/// even if a Rust value still owns it.
 ///
 /// # Errors
 ///
-/// Returns an error if any part of the sandbox could not be activated. The
-/// process may then be partially restricted, and must exit without reading
-/// untrusted input.
-pub fn activate() -> Result<(), SandboxError> {
-    Err(SandboxError::Unavailable)
+/// Returns [`SandboxError::Descriptors`] if they could not be closed. The
+/// process must exit.
+pub fn prepare() -> Result<Prepared, SandboxError> {
+    platform::close_descriptors()?;
+    Ok(Prepared(()))
+}
+
+impl Prepared {
+    /// Permanently restricts the process. Call it before reading any untrusted
+    /// byte and before starting any thread.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if any part of the sandbox could not be activated. The
+    /// process may be partially restricted, and must exit without reading
+    /// untrusted input.
+    pub fn activate(self) -> Result<(), SandboxError> {
+        process::disable_core_dumps()?;
+        platform::activate()
+    }
 }
