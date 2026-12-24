@@ -38,6 +38,8 @@ Suggest one commit per phase, once the phase is done and verified. Do not split 
 | `defanged-sandbox` | Landlock + seccomp on Linux, Seatbelt on macOS | Trusted |
 | `sandbox-probe` | Attempts forbidden operations for the isolation tests. Never shipped | Test only |
 
+The worker receives the document as standard input and a socket to the UI as standard output. On Linux it cannot close descriptors after activation, so dropping a `File` there kills it.
+
 All OS-specific sandbox code lives in `defanged-sandbox`, behind one shared API: `prepare()` first in `main`, then `activate()`.
 
 ## Security rules (non-negotiable)

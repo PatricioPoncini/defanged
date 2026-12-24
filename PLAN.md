@@ -128,6 +128,13 @@ Reading the inherited descriptor and allocating 256 MiB still work in both sandb
 - The public test corpus renders correctly.
 - Decompression bombs and corrupt files produce a clear error within the limits.
 
+#### Results (2026-12-24)
+
+- Limits: 512 MiB per document and 64 megapixels per original image, checked from the header before decoding.
+- Animations show their first frame. EXIF rotation is applied. Color profiles and gamma are ignored, so some images look lighter or darker than in other viewers.
+- Corpus: 363 files from the image crate, PngSuite and libwebp. 349 render with identical pixels on macOS and Linux. The other 14 are invalid on purpose and are rejected.
+- Compared with macOS `sips` after removing color metadata, 328 of 330 images match. The other two are animated PNGs, where `sips` shows a frame of the animation. 19 more could not be compared, almost all because of transparency.
+
 ### Phase 4: PDF
 
 - Rendering with the engine chosen in phase 0, page navigation and zoom.

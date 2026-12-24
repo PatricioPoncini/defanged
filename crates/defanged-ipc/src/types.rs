@@ -143,7 +143,8 @@ impl Dimensions {
     }
 }
 
-/// An RGBA image, 8 bits per channel, whose buffer matches its dimensions.
+/// An RGBA image, 8 bits per channel with straight (not premultiplied) alpha,
+/// whose buffer matches its dimensions.
 #[derive(Clone, PartialEq, Eq)]
 pub struct RgbaImage {
     dimensions: Dimensions,
