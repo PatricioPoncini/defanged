@@ -1,6 +1,6 @@
 # Threat model
 
-Status: design target. No guarantee below is implemented yet. Update this document whenever the sandbox, IPC or worker changes.
+Status: design target. Phase 0 prototypes confirmed the approach (see `PLAN.md`), but no guarantee below is implemented yet. Update this document whenever the sandbox, IPC or worker changes.
 
 ## What we protect
 
@@ -33,6 +33,7 @@ If the sandbox cannot be fully activated, the file is not opened.
 
 ### Differences between systems
 
+- Landlock alone leaves UDP, Unix sockets, signals and file metadata reachable at ABI 4. On Linux, those guarantees rest on seccomp only.
 - macOS has no direct seccomp equivalent, so a compromised worker may reach more of the kernel there.
 - Seatbelt is deprecated, and its profile language is not publicly documented by Apple. Behavior may change between macOS versions.
 

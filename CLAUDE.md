@@ -78,13 +78,25 @@ Ask before adding one. Cover why it is needed, maintenance status, license, `uns
 
 ## Verification
 
-Run on both Linux and macOS:
+Run on both Linux and macOS (`cargo deny` only needs to run once):
 
 ```bash
 cargo fmt --all --check
 cargo clippy --workspace --all-targets --locked -- -D warnings
 cargo test --workspace --locked
 cargo deny check
+```
+
+For Linux, prefix the command from the project root. The VM mounts only this project, read-only, and builds in its own disk:
+
+```bash
+limactl shell --workdir "$PWD" defanged env CARGO_TARGET_DIR=/var/tmp/defanged-target bash -lc 'cargo test --workspace --locked'
+```
+
+To create the VM, then install `build-essential` and rustup inside it:
+
+```bash
+limactl start --name=defanged --cpus=4 --memory=4 --disk=20 --containerd=none --mount-only "$PWD" template:ubuntu-24.04
 ```
 
 ## Definition of done

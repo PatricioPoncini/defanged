@@ -50,6 +50,45 @@ Throwaway prototypes to settle the risky unknowns.
 
 **Stop if** a custom Seatbelt profile does not work on macOS 27. Evaluate App Sandbox + XPC with the user before continuing.
 
+#### Results (2026-12-24)
+
+Tested on macOS 27.2 (arm64) and Ubuntu 24.04 in Lima (kernel 6.8, arm64). x86_64 has not been tested.
+
+**Sandbox.** Every probe succeeded in the unsandboxed control.
+
+| Probe | Landlock ABI 4 only | Landlock + seccomp | Seatbelt `(deny default)` |
+|---|---|---|---|
+| Read, write or list files by path | Denied | Denied | Denied |
+| `stat` a file | **Allowed** | Denied | Denied |
+| TCP connect and listen | Denied | Denied | Denied |
+| UDP, Unix sockets | **Allowed** | Denied | Denied |
+| Start a program | Denied | Denied | Denied |
+| `fork`, signal the parent | **Allowed** | Denied | Denied |
+| io_uring, ptrace, executable memory | **Allowed** | Denied | Not tested |
+
+Reading the inherited descriptor and allocating 256 MiB still work in both sandboxes. With the seccomp action set to kill, the first forbidden syscall ends the process.
+
+**PDF engines.** hayro 0.10.0 against PDFium build 8230 (pdfium-render 0.9.8). Up to three pages per file at 72 dpi, one sandboxed process per file, 15 s limit. The pdf.js corpus favors hayro and the PDFium corpus favors PDFium, because each engine tests against its own.
+
+| | hayro | PDFium |
+|---|---|---|
+| pdf.js corpus, macOS (1134 files) | 1116 rendered, 18 rejected | 1114 rendered, 18 rejected, 2 timeouts |
+| PDFium corpus without XFA, macOS (805 files) | 797 rendered, 8 rejected | 800 rendered, 5 rejected |
+| Both corpora, Linux with seccomp kill | Same as macOS | 929 of 1939 killed: opens time zone files while rendering |
+| CPU per file, macOS, median | 16-21 ms | 23-30 ms |
+| Peak memory, macOS, worst file rendered by both | 802 MiB | 489 MiB |
+| Implementation | Rust; some dependencies use `unsafe` | C++ binary plus an FFI wrapper |
+
+- Where both engines rendered a file, 93% of files had at most 1% of 8x8 blocks visibly different. The remaining differences go both ways.
+- Neither engine crashed on its own. The Linux kills could probably be avoided by loading time zone data before the sandbox starts; this was not attempted.
+- hayro needed only `read`, `write`, `brk`, `mmap`, `munmap`, `mremap`, `getrandom` and `exit_group` on a sample file, and ran both corpora with the prototype's 18-syscall allowlist.
+
+**Choices**
+
+- **hayro**: comparable coverage, no C++ parser, no native binary to ship and a smaller syscall list. Known gaps: some Brotli and encrypted files, and some blending and shading cases.
+- **Landlock ABI 4** (Linux 6.7) as the minimum: the lowest version we tested, and the first with TCP rules. Newer rights are added when the kernel has them. This excludes stock Debian 12 kernels.
+- The worker needs a memory limit: one corpus file took 802 MiB at 72 dpi.
+
 ### Phase 1: Foundation
 
 - Workspace with the four crates and shared lints, including `unsafe_code = "deny"`.
@@ -120,7 +159,7 @@ Throwaway prototypes to settle the risky unknowns.
 
 ## Known limitations
 
-- Landlock does not cover all network traffic. On Linux, seccomp must also block socket creation.
+- Landlock ABI 4 does not cover UDP, Unix sockets, signals or file metadata. On Linux, seccomp must block them.
 - macOS has no direct seccomp equivalent, and its memory limits are weaker. The UI must monitor the worker and kill it.
 - The Seatbelt API is deprecated and Apple may change it. It must be retested on each major macOS version.
 
@@ -129,10 +168,10 @@ Throwaway prototypes to settle the risky unknowns.
 | Topic | Status |
 |---|---|
 | Linux sandbox | Landlock + seccomp |
-| macOS sandbox | Custom Seatbelt profile, pending phase 0 |
+| macOS sandbox | Custom Seatbelt `(deny default)` profile, validated in phase 0 |
 | UI toolkit | egui/eframe |
-| PDF engine | hayro or PDFium, decided in phase 0 |
-| Minimum Landlock ABI | Decided in phase 0 |
+| PDF engine | hayro |
+| Minimum Landlock ABI | 4 (Linux 6.7) |
 | License | `MIT OR Apache-2.0` |
 
 WebAssembly isolation for the parsers is a possible extra layer after 1.0.
