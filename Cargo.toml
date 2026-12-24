@@ -14,6 +14,7 @@ publish = false
 [workspace.dependencies]
 defanged-ipc = { path = "crates/defanged-ipc" }
 defanged-sandbox = { path = "crates/defanged-sandbox" }
+hayro = "0.10"
 image = { version = "0.25.10", default-features = false, features = ["gif", "jpeg", "png", "webp"] }
 landlock = "0.4.8"
 libc = "0.2"

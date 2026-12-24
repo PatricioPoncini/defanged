@@ -14,6 +14,7 @@ workspace = true
 [dependencies]
 defanged-ipc.workspace = true
 defanged-sandbox.workspace = true
+hayro.workspace = true
 image.workspace = true
 
 [target.'cfg(target_os = "linux")'.dev-dependencies]

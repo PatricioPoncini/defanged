@@ -18,15 +18,7 @@ const MAX_DECODER_BYTES: u64 = 512 * 1024 * 1024;
 pub(crate) struct Picture(image::RgbaImage);
 
 impl Picture {
-    pub(crate) fn open(data: &[u8]) -> Result<Self, FailureCode> {
-        let format = image::guess_format(data).map_err(|_| FailureCode::UnsupportedFormat)?;
-        if !matches!(
-            format,
-            ImageFormat::Png | ImageFormat::Jpeg | ImageFormat::Gif | ImageFormat::WebP
-        ) {
-            return Err(FailureCode::UnsupportedFormat);
-        }
-
+    pub(crate) fn open(data: &[u8], format: ImageFormat) -> Result<Self, FailureCode> {
         let mut limits = Limits::default();
         limits.max_image_width = Some(MAX_SOURCE_SIDE);
         limits.max_image_height = Some(MAX_SOURCE_SIDE);

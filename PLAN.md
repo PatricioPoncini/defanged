@@ -145,6 +145,15 @@ Reading the inherited descriptor and allocating 256 MiB still work in both sandb
 - Scripts, links, forms and attachments trigger no action.
 - The isolation suite still passes with no undocumented permission added.
 
+#### Results (2026-12-24)
+
+- No permission was added on either system. hayro has no support for scripts, links, form actions or attachments, and a test covers each of them.
+- Corpus from phase 0, first three pages at up to 1600x1600: 1911 of 1939 files render, with identical pixels on macOS and Linux. No worker crashed, hung or was killed.
+- The other 28 fail with a clear error: 11 need a password, 11 are damaged and 6 use unsupported features or are not recognized as PDFs. Two of them opened in phase 0: `bug1606566.pdf` has no PDF header and hayro finds no pages in `poppler-85140-0.pdf`.
+- On macOS, the slowest of the first three pages takes 34 ms in the median file, 68 ms at the 95th percentile and 1.7 s at worst. One file needs 890 MiB of memory. Phase 6 must limit both.
+- Known display gaps: isolated and knockout transparency groups, some Brotli streams, and some shading and blending cases.
+- Passwords cannot be entered yet. Protected files show an error.
+
 ### Phase 5: UI
 
 - Open dialog, drag and drop, navigation, zoom and clear error messages.
@@ -165,7 +174,7 @@ Reading the inherited descriptor and allocating 256 MiB still work in both sandb
 
 ### Phase 7: Release
 
-- Linux packages, signed and notarized macOS app, checksums and SBOM.
+- Linux packages, signed and notarized macOS app, checksums, SBOM and third-party license notices, including the fonts that hayro embeds.
 
 **Done when**
 

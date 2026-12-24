@@ -61,9 +61,13 @@ impl Worker {
     }
 
     pub fn render(&mut self, width: u32, height: u32) -> RgbaImage {
-        self.request(0, width, height);
+        self.render_page(0, width, height)
+    }
+
+    pub fn render_page(&mut self, page: u32, width: u32, height: u32) -> RgbaImage {
+        self.request(page, width, height);
         match self.event() {
-            Some(WorkerEvent::Page { index, image }) if index.get() == 0 => image,
+            Some(WorkerEvent::Page { index, image }) if index.get() == page => image,
             other => panic!("expected a page, got {other:?}"),
         }
     }

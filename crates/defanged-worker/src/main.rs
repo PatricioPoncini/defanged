@@ -8,6 +8,8 @@
 //! one after activation.
 #![forbid(unsafe_code)]
 
+mod document;
+mod pdf;
 mod picture;
 
 use std::fs::File;
@@ -16,9 +18,9 @@ use std::mem::ManuallyDrop;
 use std::os::fd::AsFd;
 use std::process::ExitCode;
 
-use defanged_ipc::{FailureCode, PageCount, RenderRequest, WorkerEvent};
+use defanged_ipc::{FailureCode, RenderRequest, WorkerEvent};
 
-use picture::Picture;
+use document::Document;
 
 /// Maximum size of a document.
 const MAX_DOCUMENT_BYTES: u64 = 512 * 1024 * 1024;
@@ -60,8 +62,8 @@ fn enter_sandbox() -> Option<ManuallyDrop<File>> {
 
 fn serve(channel: &File) -> Result<(), Stop> {
     send(channel, &WorkerEvent::Ready)?;
-    let picture = Picture::open(&read_document()?).map_err(Stop::Failure)?;
-    let pages = PageCount::new(1).map_err(|_| Stop::Failure(FailureCode::Internal))?;
+    let document = Document::open(read_document()?).map_err(Stop::Failure)?;
+    let pages = document.page_count().map_err(Stop::Failure)?;
     send(channel, &WorkerEvent::Opened(pages))?;
 
     let mut requests = channel;
@@ -69,7 +71,9 @@ fn serve(channel: &File) -> Result<(), Stop> {
         if !pages.contains(request.page) {
             return Err(Stop::Channel);
         }
-        let image = picture.render(request.bounds).map_err(Stop::Failure)?;
+        let image = document
+            .render(request.page, request.bounds)
+            .map_err(Stop::Failure)?;
         let index = request.page;
         send(channel, &WorkerEvent::Page { index, image })?;
     }

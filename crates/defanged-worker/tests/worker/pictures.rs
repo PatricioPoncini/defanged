@@ -154,7 +154,7 @@ fn applies_the_rotation_in_the_metadata() {
 
 #[test]
 fn rejects_unsupported_files() {
-    for data in [b"".as_slice(), b"plain text", b"%PDF-1.7\n", b"BM\0\0\0\0"] {
+    for data in [b"".as_slice(), b"plain text", b"%PDX-1.7\n", b"BM\0\0\0\0"] {
         assert_fails(data, FailureCode::UnsupportedFormat);
     }
 }

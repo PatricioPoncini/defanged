@@ -1,6 +1,6 @@
 # Threat model
 
-Status: the sandbox and the worker protocol are implemented and tested. The worker opens images but not PDFs yet. It limits the size of documents and images, but nothing enforces a total memory or time limit yet. Update this document whenever the sandbox, IPC or worker changes.
+Status: the sandbox and the worker protocol are implemented and tested. The worker opens images and PDFs. It limits the size of documents, images and rendered pages, but nothing enforces a total memory or time limit yet, and there is no UI. Update this document whenever the sandbox, IPC or worker changes.
 
 ## What we protect
 
