@@ -163,6 +163,15 @@ Reading the inherited descriptor and allocating 256 MiB still work in both sandb
 - The UI stays responsive when a worker hangs, crashes or sends hostile messages.
 - Every failure shows a useful message with no file contents or full paths.
 
+#### Results (2026-12-24)
+
+- A new crate, `defanged-supervisor`, starts one worker per document, applies time limits and rejects anything that was not requested. It does not depend on the UI, so it is tested on its own.
+- Tests replace the worker with scripts that hang, crash, send bytes slowly, send invalid messages or answer with another page. The window keeps drawing in every case.
+- Time limits: 5 s to start, 20 s to open and 20 s per page. Phase 6 must tune them and add a memory limit.
+- The real window was checked on macOS and on Linux under X11 with software rendering. Wayland, the open dialog and dropping files still need a manual check.
+- If a worker dies while idle, the page stays on screen and the error appears on the next request.
+- The interface uses Roboto (Apache-2.0), because the default egui fonts have licenses that `deny.toml` does not allow. It has no glyphs for scripts such as Arabic or Chinese, so file names in them show placeholder boxes.
+
 ### Phase 6: Hardening
 
 - Extended fuzzing, tuned resource limits and a full review against the threat model.
@@ -174,7 +183,7 @@ Reading the inherited descriptor and allocating 256 MiB still work in both sandb
 
 ### Phase 7: Release
 
-- Linux packages, signed and notarized macOS app, checksums, SBOM and third-party license notices, including the fonts that hayro embeds.
+- Linux packages, signed and notarized macOS app, checksums, SBOM and third-party license notices, including Roboto and the fonts that hayro embeds.
 
 **Done when**
 

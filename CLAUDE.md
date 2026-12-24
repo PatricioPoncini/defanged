@@ -32,7 +32,8 @@ Suggest one commit per phase, once the phase is done and verified. Do not split 
 
 | Crate | Role | Trust |
 |---|---|---|
-| `defanged` | UI. Opens files, starts and supervises the worker, displays pixels | Trusted |
+| `defanged` | UI. Chooses files and displays pixels | Trusted |
+| `defanged-supervisor` | Opens files without reading them, starts the worker, validates its answers and kills it | Trusted code, hostile input |
 | `defanged-worker` | Interprets files and renders them to pixels | Hostile once it reads input |
 | `defanged-ipc` | Bounded message protocol between the two | Trusted code, hostile input |
 | `defanged-sandbox` | Landlock + seccomp on Linux, Seatbelt on macOS | Trusted |

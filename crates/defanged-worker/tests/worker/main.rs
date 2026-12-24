@@ -11,3 +11,4 @@ mod activation;
 mod common;
 mod pdfs;
 mod pictures;
+mod supervised;

@@ -17,6 +17,9 @@ defanged-sandbox.workspace = true
 hayro.workspace = true
 image.workspace = true
 
+[dev-dependencies]
+defanged-supervisor.workspace = true
+
 [target.'cfg(target_os = "linux")'.dev-dependencies]
 libc.workspace = true
 seccompiler.workspace = true
