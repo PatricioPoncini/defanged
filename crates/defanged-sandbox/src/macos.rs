@@ -53,6 +53,31 @@ fn extra_descriptors() -> Result<Vec<c_int>, SandboxError> {
     Ok(descriptors)
 }
 
+/// Returns the address space in use. It has hundreds of gigabytes that the system
+/// reserves in every process, so the memory limit must start from there.
+#[expect(unsafe_code, reason = "proc_pidinfo has no safe wrapper")]
+pub(crate) fn address_space() -> Result<u64, SandboxError> {
+    let process = c_int::try_from(std::process::id()).map_err(|_| SandboxError::MemoryLimit)?;
+    let size =
+        c_int::try_from(size_of::<libc::proc_taskinfo>()).map_err(|_| SandboxError::MemoryLimit)?;
+    let mut info = std::mem::MaybeUninit::<libc::proc_taskinfo>::zeroed();
+    // SAFETY: `info` is writable and has the size passed.
+    let written = unsafe {
+        libc::proc_pidinfo(
+            process,
+            libc::PROC_PIDTASKINFO,
+            0,
+            info.as_mut_ptr().cast(),
+            size,
+        )
+    };
+    if written != size {
+        return Err(SandboxError::MemoryLimit);
+    }
+    // SAFETY: the structure only has integers, so any content is valid.
+    Ok(unsafe { info.assume_init() }.pti_virtual_size)
+}
+
 pub(crate) fn activate() -> Result<(), SandboxError> {
     apply_profile()?;
     // The API is undocumented, so confirm that it had an effect.

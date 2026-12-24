@@ -59,6 +59,8 @@ fn attempt(operation: &str, argument: &str) -> Option<Result<()>> {
             allocate();
             Ok(())
         }
+        "allocate-4-gib" => allocate_4_gib(),
+        "raise-memory-limit" => raise_memory_limit(),
         "read-file" => File::open(argument).map(drop),
         "write-file" => OpenOptions::new().append(true).open(argument).map(drop),
         "create-file" => File::create_new(argument).map(drop),
@@ -91,6 +93,29 @@ fn allocate() {
     // A hash map, which needs random numbers.
     let map: std::collections::HashMap<u8, u8> = [(1, 1)].into();
     std::hint::black_box(&map);
+}
+
+/// Reserves 4 GiB in small blocks, without using them.
+fn allocate_4_gib() -> Result<()> {
+    let mut blocks = Vec::new();
+    for _ in 0..256 {
+        let mut block = Vec::<u8>::new();
+        block
+            .try_reserve_exact(16 * 1024 * 1024)
+            .map_err(|_| Error::from_raw_os_error(libc::ENOMEM))?;
+        blocks.push(block);
+    }
+    std::hint::black_box(&blocks);
+    Ok(())
+}
+
+fn raise_memory_limit() -> Result<()> {
+    let limit = libc::rlimit {
+        rlim_cur: libc::RLIM_INFINITY,
+        rlim_max: libc::RLIM_INFINITY,
+    };
+    // SAFETY: `limit` is valid and outlives the call, which only reads it.
+    check(unsafe { libc::setrlimit(libc::RLIMIT_AS, &raw const limit) }.into())
 }
 
 fn check(status: libc::c_long) -> Result<()> {

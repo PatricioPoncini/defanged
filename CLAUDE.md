@@ -98,6 +98,12 @@ When a change touches `defanged-ipc`, also fuzz the decoder (needs `cargo-fuzz` 
 cargo +nightly fuzz run ipc_decode -- -max_total_time=60
 ```
 
+When a change touches how documents are parsed, or updates `hayro` or `image`, fuzz the parsers for 10 minutes. This runs outside the sandbox, so only use generated files or public corpora as seeds. Timeouts and memory exhaustion are expected, and the worker limits must stop them. Memory corruption is not:
+
+```bash
+cargo +nightly fuzz run document -- -fork=4 -ignore_timeouts=1 -ignore_ooms=1 -timeout=20 -rss_limit_mb=2560 -max_total_time=600
+```
+
 For Linux, prefix the command from the project root. The VM mounts only this project, read-only, and builds in its own disk:
 
 ```bash

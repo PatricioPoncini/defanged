@@ -22,7 +22,7 @@ pub(crate) fn explain(problem: Problem) -> &'static str {
             "The isolated process could not start, so the file was not opened. Reinstall Defanged if this keeps happening."
         }
         Problem::Crashed => {
-            "The isolated process stopped while handling this file, so it was closed."
+            "The isolated process stopped while handling this file, so it was closed. The file may be damaged or need too much memory."
         }
         Problem::TimedOut => "This file took too long to process, so it was closed.",
         Problem::BrokeProtocol => {

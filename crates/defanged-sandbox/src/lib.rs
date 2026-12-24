@@ -1,7 +1,7 @@
 //! Platform sandboxes for the worker process.
 //!
-//! After activation the process can compute, allocate memory, and use standard
-//! input, output and error. It cannot open files by path, use the network,
+//! After activation the process can compute, allocate memory up to
+//! [`MEMORY_LIMIT`], and use standard input, output and error. It cannot open files by path, use the network,
 //! start processes or signal others. Restrictions are permanent.
 //!
 //! - **Linux:** Landlock restricts files and TCP. seccomp allows a short list of
@@ -20,6 +20,13 @@ mod platform;
 #[cfg(not(any(target_os = "linux", target_os = "macos")))]
 compile_error!("Defanged has no sandbox for this platform");
 
+/// Memory that the process may add after activation, in bytes. On Linux it also
+/// covers what the process already uses, which is a few megabytes.
+///
+/// Enough for every file in the test corpus at normal size. Two of them need more
+/// at the largest zoom, up to 4 GiB, which would put small computers at risk.
+pub const MEMORY_LIMIT: usize = 2 * 1024 * 1024 * 1024;
+
 /// Why the sandbox could not be activated.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
 #[non_exhaustive]
@@ -30,6 +37,9 @@ pub enum SandboxError {
     /// Core dumps, which could write document content to disk, stayed enabled.
     #[error("could not disable core dumps")]
     CoreDumps,
+    /// The memory limit could not be set or is not being enforced.
+    #[error("could not limit memory")]
+    MemoryLimit,
     /// Another thread exists, and it could escape the sandbox.
     #[error("the process must have a single thread")]
     MultipleThreads,
@@ -75,6 +85,7 @@ impl Prepared {
     /// untrusted input.
     pub fn activate(self) -> Result<(), SandboxError> {
         process::disable_core_dumps()?;
+        process::limit_memory(platform::address_space()?)?;
         platform::activate()
     }
 }

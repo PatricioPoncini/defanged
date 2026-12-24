@@ -9,11 +9,20 @@ cargo-fuzz = true
 
 [dependencies]
 defanged-ipc = { path = "../crates/defanged-ipc" }
+hayro = "0.10"
+image = { version = "0.25.10", default-features = false, features = ["gif", "jpeg", "png", "webp"] }
 libfuzzer-sys = "0.4"
 
 [[bin]]
 name = "ipc_decode"
 path = "fuzz_targets/ipc_decode.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "document"
+path = "fuzz_targets/document.rs"
 test = false
 doc = false
 bench = false

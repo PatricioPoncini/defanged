@@ -181,6 +181,14 @@ Reading the inherited descriptor and allocating 256 MiB still work in both sandb
 - No critical or high-severity finding is open.
 - Guarantees and limitations are documented for each system.
 
+#### Results (2026-12-24)
+
+- The kernel limits the worker to 2 GiB of memory on both systems. macOS also enforces `RLIMIT_AS`, but counts the address space that every process reserves at startup, so the limit is set on top of it. Activation fails if the limit has no effect.
+- The PDF corpus gives the same results as in phase 4 with the limit active. At the largest zoom, two files need more memory and are closed: `issue19517.pdf` (2.3 GiB) and `tiling-pattern-box.pdf` (4 GiB).
+- The time limits stay at 5 s to start and 20 s to open or render. The slowest corpus page takes 7 s at the largest zoom, with other work running.
+- A new fuzz target opens and renders files with the worker's own code. In 10 minutes it ran 242,000 inputs with AddressSanitizer, starting from 1634 small corpus files, on macOS. It found no memory corruption and no panic. It found 9 files that take too long and 2 that use too much memory. The limits stop all 11 in the real worker.
+- The review against the threat model found no critical or high-severity issue. It added three low-severity limitations for a compromised worker: processor use between requests, surviving a UI crash, and learning the path of the document on macOS.
+
 ### Phase 7: Release
 
 - Linux packages, signed and notarized macOS app, checksums, SBOM and third-party license notices, including Roboto and the fonts that hayro embeds.
@@ -193,7 +201,8 @@ Reading the inherited descriptor and allocating 256 MiB still work in both sandb
 ## Known limitations
 
 - Landlock ABI 4 does not cover UDP, Unix sockets, signals or file metadata. On Linux, seccomp must block them.
-- macOS has no direct seccomp equivalent, and its memory limits are weaker. The UI must monitor the worker and kill it.
+- macOS has no direct seccomp equivalent.
+- Some valid PDFs need more memory than the limit at the largest zoom.
 - The Seatbelt API is deprecated and Apple may change it. It must be retested on each major macOS version.
 
 ## Decisions

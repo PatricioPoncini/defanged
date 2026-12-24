@@ -200,6 +200,20 @@ fn blocks_signaling_other_processes() {
     check("signal", &std::process::id().to_string());
 }
 
+/// Allocation fails instead of killing the process, on both systems.
+#[test]
+fn limits_memory() {
+    assert_allowed(probe("control", "allocate-4-gib", ""));
+    let output = probe("sandboxed", "allocate-4-gib", "").output().unwrap();
+    let expected = format!("sandbox active\nerrno {}\n", libc::ENOMEM);
+    assert_eq!(String::from_utf8_lossy(&output.stdout), expected);
+}
+
+#[test]
+fn blocks_raising_the_memory_limit() {
+    check("raise-memory-limit", "");
+}
+
 #[cfg(target_os = "linux")]
 mod linux {
     use super::check;

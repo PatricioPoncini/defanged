@@ -55,6 +55,15 @@ pub(crate) fn close_descriptors() -> Result<(), SandboxError> {
     }
 }
 
+/// The limit covers the whole address space, which starts almost empty.
+#[expect(
+    clippy::unnecessary_wraps,
+    reason = "it can fail on other platforms, which share this interface"
+)]
+pub(crate) fn address_space() -> Result<u64, SandboxError> {
+    Ok(0)
+}
+
 pub(crate) fn activate() -> Result<(), SandboxError> {
     // Both mechanisms only restrict the calling thread and its future children.
     let threads = std::fs::read_dir("/proc/self/task")
